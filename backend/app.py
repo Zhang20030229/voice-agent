@@ -205,8 +205,12 @@ async def chat(req: ChatRequest):
     return StreamingResponse(gen(), media_type="text/event-stream")
 
 
+class ResetRequest(BaseModel):
+    session_id: str = ""
+
+
 @app.post("/api/reset")
-async def reset(req: ChatRequest):
+async def reset(req: ResetRequest):
     SESSIONS.pop(req.session_id, None)
     return {"ok": True}
 
@@ -254,7 +258,9 @@ def _split_text(text: str, limit: int = 450) -> list[str]:
 
 
 @app.post("/api/tts")
-async def tts(req: TTSRequest):
+def tts(req: TTSRequest):
+    """普通 def：FastAPI 会放进线程池执行。下面的 requests.post 会一直阻塞到引擎合成完，
+    若写成 async def 会卡住整个事件循环，期间状态轮询、页面请求全部无响应。"""
     text = req.text.strip()[:600]
     if not text:
         raise HTTPException(status_code=400, detail="empty text")
@@ -315,8 +321,9 @@ def _to_wav_bytes(data: bytes, suffix: str) -> bytes:
 
 
 @app.post("/api/asr")
-async def asr(file: UploadFile = File(...)):
-    data = await file.read()
+def asr(file: UploadFile = File(...)):
+    # 同步路由（同 /api/tts）：ffmpeg 转码与识别请求都是阻塞调用，不能占着事件循环
+    data = file.file.read()
     suffix = Path(file.filename or "a.webm").suffix or ".webm"
     if suffix.lower() == ".wav":
         wav = data
@@ -344,7 +351,7 @@ async def asr(file: UploadFile = File(...)):
 
 # ---------------- voice clone ----------------
 @app.get("/api/voice/status")
-async def voice_status():
+def voice_status():
     local = {"ready": False, "loading": False, "error": ""}
     try:
         rr = requests.get(f"{LOCAL_TTS}/health", timeout=3)
@@ -364,10 +371,10 @@ async def voice_status():
 
 
 @app.post("/api/voice/clone")
-async def voice_clone(sample: UploadFile | None = None, voice_name: str = ""):
+def voice_clone(sample: UploadFile | None = None, voice_name: str = ""):
     voice_name = (voice_name or f"yuji_me_{int(time.time())}").strip()
     if sample is not None and sample.filename:
-        data = await sample.read()
+        data = sample.file.read()
         src = VOICE_DIR / f"upload_{uuid.uuid4().hex}{Path(sample.filename).suffix}"
         src.write_bytes(data)
         sample_path = src
@@ -418,7 +425,7 @@ async def voice_clone(sample: UploadFile | None = None, voice_name: str = ""):
 
 
 @app.get("/api/voice/preview")
-async def voice_preview(file_id: str):
+def voice_preview(file_id: str):
     r = requests.get(
         f"{api.BASE_URL}/files/{file_id}/content",
         headers={"Authorization": f"Bearer {api.ZHIPU_API_KEY}"},
