@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0e1016" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<title>遇己 · 用你的声音陪你聊天</title>
+<!-- v20261027.1 版本号用于强制刷新 iOS 缓存，每次前端更新时递增 -->
+<link rel="stylesheet" href="style.css?v=20261027.2" />
+</head>
+<body>
+<div class="bg-orb orb1"></div>
+<div class="bg-orb orb2"></div>
+
+<main class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo" id="logoOrb">
+        <div class="logo-wave"><span></span><span></span><span></span><span></span><span></span></div>
+      </div>
+      <div>
+        <h1>遇己</h1>
+        <p class="sub" id="voiceBadge">正在检查你的音色…</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" id="btnReset" title="清空对话">⟲</button>
+      <button class="icon-btn" id="btnSettings" title="设置">⚙</button>
+    </div>
+  </header>
+
+  <section class="chat" id="chat"></section>
+
+  <footer class="composer">
+    <button class="mic-btn" id="btnMic" title="按住说话（点按开始/结束）">
+      <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor">
+        <path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v5a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/>
+      </svg>
+    </button>
+    <div class="input-wrap">
+      <textarea id="input" rows="1" placeholder="和「另一个自己」说点什么…" enterkeyhint="send" autofocus></textarea>
+      <button class="send-btn" id="btnSend" title="发送">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+          <path d="M3.4 20.4l17.45-7.48a1 1 0 0 0 0-1.84L3.4 3.6a.998.998 0 0 0-1.4.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91z"/>
+        </svg>
+      </button>
+    </div>
+  </footer>
+
+  <!-- 设置面板 -->
+  <div class="modal-mask hidden" id="settingsMask">
+    <div class="modal">
+      <h2>设置</h2>
+
+      <div class="field">
+        <label class="switch-row">
+          <span>自动语音回复</span>
+          <input type="checkbox" id="optAutoSpeak" checked />
+          <i class="switch"></i>
+        </label>
+        <p class="hint">回复完成后自动用声音读出来</p>
+      </div>
+
+      <div class="field">
+        <label class="switch-row">
+          <span>说完自动发送</span>
+          <input type="checkbox" id="optAutoSend" checked />
+          <i class="switch"></i>
+        </label>
+        <p class="hint">语音识别到停顿后自动发送消息</p>
+      </div>
+
+      <div class="field">
+        <div class="row-between">
+          <span>我的克隆音色</span>
+          <span class="pill" id="voiceState">检查中…</span>
+        </div>
+        <div class="btn-row">
+          <button class="btn primary" id="btnClone">克隆我的声音</button>
+          <button class="btn ghost" id="btnHearSample">听原始样本</button>
+          <button class="btn ghost" id="btnHearClone">试听克隆效果</button>
+        </div>
+        <p class="hint" id="cloneHint">已从你的视频里截取了一段约 12 秒的干净人声作为样本。</p>
+        <div class="upload-row">
+          <label class="btn ghost file-btn">换一段样本
+            <input type="file" id="fileSample" accept="audio/*,video/*" hidden />
+          </label>
+          <span class="hint" id="fileName"></span>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="row-between">
+          <span>对话模型</span>
+          <span class="pill ok">GLM-4.7</span>
+        </div>
+        <p class="hint">语音合成优先用本地 CosyVoice2 克隆引擎（GPU，免费）；若配置了智谱 VOICE_ID 则优先云端；都不可用时用浏览器朗读。</p>
+      </div>
+
+      <button class="btn ghost close-btn" id="btnCloseSettings">关闭</button>
+    </div>
+  </div>
+</main>
+
+<audio id="player" preload="auto"></audio>
+<script src="app.js?v=20261027.2"></script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+.env
+__pycache__/
+audio_cache/
+uvicorn*.log
+engine/engine.log
+engine/models/
+e2e_chat_result.txt

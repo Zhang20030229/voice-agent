@@ -1,0 +1,87 @@
+# 遇己 · 声音分身对话智能体
+
+用你自己的声音（克隆自视频）和你实时聊天的语音智能体。
+
+## 功能
+
+- 💬 **流式对话**：智谱 GLM-4.7（Coding Plan 的 Anthropic 兼容端点），人设"遇己"——你的数字声音分身
+- 🔊 **语音回复（核心）**：本地 **CosyVoice2-0.5B GPU 零样本声音克隆**，用你视频里的声音说话，完全免费、离线可用
+- 🎙️ **语音输入**：浏览器在线识别优先；不可用时自动走本地 Whisper（GPU，识别 0.4 秒）
+- ⚙️ 设置面板：试听克隆效果 / 听原始样本 / 换克隆样本 / 云端克隆（智谱，可选）
+
+## 快速开始
+
+```bat
+双击 start.bat
+```
+
+会同时启动两个服务：
+
+| 服务 | 端口 | 说明 |
+|---|---|---|
+| 主应用（对话+前端） | 8320 | `python -m uvicorn backend.app:app` |
+| 本地克隆引擎 | 8321 | `python -X utf8 engine\local_tts_server.py`，首次加载约 30 秒 |
+
+浏览器自动打开 http://127.0.0.1:8320 （语音功能请用 Edge / Chrome）。
+
+## 声音克隆说明
+
+- **本地克隆（已配置，零费用）**：从视频《下载GitHub技能处理文档》143.4–155.3 秒提取约 12 秒干净人声，截取中段 9.5 秒做 CosyVoice2 零样本克隆提示音频（`voice/clone_prompt.wav` + `voice/prompt_text.txt`，由本地 Whisper 自动转写）
+- 每句回复实时克隆合成：预热后约 10 秒生成 4~8 秒语音（RTX 4050 实测）
+- 想换声音：设置 →「换一段样本」上传新音频（会重新自动转写并克隆）
+
+## 关于智谱 API（实测结论）
+
+当前 `.env` 配置的是 Coding Plan 团队 Key，实测各接口：
+
+| 接口 | 状态 |
+|---|---|
+| GLM-4.7 / 4.6 / 4.5v 对话（Anthropic 兼容端点或 coding 端点） | ✅ 套餐内可用 |
+| glm-4-flash（标准端点，备用） | ✅ 可用 |
+| glm-tts / cogtts / glm-tts-clone 音色克隆 | ❌ 1113 余额不足（独立计费，不在套餐内） |
+| glm-asr 语音识别 | ❌ 1113 余额不足 |
+| 文件上传 /voice/files | ❌ 团队组织限制（服务端 getProject 报错） |
+
+因此语音克隆与合成改用**本地 CosyVoice2**，不再依赖智谱语音接口；云端克隆按钮保留，充值/换个人 Key 后仍可一键启用（`VOICE_ID` 优先于本地引擎）。
+
+换 Key：编辑 `.env` 的 `ZHIPU_API_KEY` 后重启。
+
+## 环境（已部署完成）
+
+- Python 3.11 + torch 2.3.1+cu121（CUDA 可用，RTX 4050 6GB）
+- CosyVoice2-0.5B 权重：`engine/models/CosyVoice2-0.5B`（来自 ModelScope，约 5GB）
+- Whisper base：本地语音识别（首次运行自动下载）
+
+## 目录结构
+
+```
+voice-agent/
+├── .env                     # API Key / 模型 / 音色 ID
+├── start.bat                # 一键启动（引擎+主应用+浏览器）
+├── backend/
+│   ├── api.py               # 配置加载与持久化
+│   ├── app.py               # FastAPI：对话SSE / TTS三级降级 / ASR / 云端克隆
+│   └── static/              # 前端聊天界面
+├── engine/
+│   ├── local_tts_server.py  # 本地克隆引擎（8321：/tts /asr /health）
+│   ├── CosyVoice/           # 开源引擎（含 Matcha-TTS）
+│   ├── models/CosyVoice2-0.5B/
+│   └── download_model.py    # 模型下载脚本
+├── voice/
+│   ├── sample.wav           # 视频提取的完整样本（11.9s，标准化）
+│   ├── clone_prompt.wav     # 克隆提示音频（9.5s @16k）
+│   ├── prompt_text.txt      # 提示音频的 Whisper 转写
+│   └── local_tts_test.wav   # 克隆效果试听
+├── tools/                   # 排查与测试脚本
+└── audio_cache/
+```
+
+## TTS 三级链路
+
+1. 智谱云端克隆音色（配置了 `VOICE_ID` 且有余额时，最优音质）
+2. **本地 CosyVoice2 GPU 克隆（当前生效）**
+3. 浏览器中文语音（兜底，保证任何情况下都能说话）
+
+## 安全提示
+
+`.env` 里存有你的 API Key，请勿分享该项目文件夹或上传到公开仓库。
