@@ -15,6 +15,8 @@
 双击 start.bat
 ```
 
+首次使用请先完成下面的「从零安装」。
+
 会同时启动两个服务：
 
 | 服务 | 端口 | 说明 |
@@ -23,6 +25,33 @@
 | 本地克隆引擎 | 8321 | `python -X utf8 engine\local_tts_server.py`，首次加载约 30 秒 |
 
 浏览器自动打开 http://127.0.0.1:8320 （语音功能请用 Edge / Chrome）。
+
+## 从零安装（新机器 / 新环境）
+
+已验证的环境：Windows + Python 3.11 + NVIDIA 显卡（RTX 4050 6GB）+ torch 2.3.1+cu121，其他配置未测试。
+
+在项目目录下依次执行（示例为 cmd；用 PowerShell 时 `.venv` 下的程序要写成 `.\.venv\Scripts\python.exe`）：
+
+```bat
+:: 1) 虚拟环境（用 Python 3.11 创建）
+python -m venv .venv
+
+:: 2) 先装 CUDA 版 torch / torchaudio —— 必须在第 3 步之前
+.venv\Scripts\python.exe -m pip install torch==2.3.1 torchaudio==2.3.1 --index-url https://download.pytorch.org/whl/cu121
+
+:: 3) 其余依赖
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+
+:: 4) 配置：复制模板为 .env，填入 ZHIPU_API_KEY
+copy .env.example .env
+
+:: 5) 下载 CosyVoice2 权重（约 5GB，只需一次）到 engine\models\CosyVoice2-0.5B
+.venv\Scripts\python.exe engine\download_model.py
+```
+
+然后双击 `start.bat`（目录下有 `.venv` 时会自动使用它）。Whisper base 模型会在第一次用到本地语音识别时自动下载。
+
+> 第 2、3 步的顺序不能反：先执行第 3 步的话，pip 会装上 CPU 版 torch，之后第 2 步会因为“版本已满足”被跳过。已经装反时，在第 2 步的命令末尾加上 `--force-reinstall` 重新执行。
 
 ## 声音克隆说明
 
@@ -57,6 +86,7 @@
 ```
 voice-agent/
 ├── .env                     # API Key / 模型 / 音色 ID
+├── .env.example             # 配置模板（复制为 .env 后填写）
 ├── start.bat                # 一键启动（引擎+主应用+浏览器）
 ├── backend/
 │   ├── api.py               # 配置加载与持久化

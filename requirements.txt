@@ -2,6 +2,8 @@ fastapi>=0.110
 uvicorn>=0.29
 requests>=2.31
 pydantic>=2.6
+# 文件上传路由（/api/asr、云端克隆）必需，缺失时服务启动即报错
+python-multipart>=0.0.18
 # 本地克隆引擎（按顺序安装）
 numpy==1.26.4
 setuptools<81
@@ -26,5 +28,6 @@ einops
 gdown
 wget
 pyworld==0.3.4
-# torch/torchaudio 需从 cu121 源安装：
+# torch/torchaudio 必须先从 cu121 源装好再执行本文件（顺序反了会装成 CPU 版，见 README「从零安装」）：
 # pip install torch==2.3.1 torchaudio==2.3.1 --index-url https://download.pytorch.org/whl/cu121
+torchaudio==2.3.1
