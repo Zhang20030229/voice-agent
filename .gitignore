@@ -2,6 +2,9 @@
 .venv/
 __pycache__/
 audio_cache/
+# 声音样本属于个人数据，不入库（目录说明 voice/README.md 除外）
+voice/*
+!voice/README.md
 uvicorn*.log
 engine/engine.log
 engine/models/

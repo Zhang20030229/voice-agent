@@ -1,11 +1,11 @@
 # 遇己 · 声音分身对话智能体
 
-用你自己的声音（克隆自视频）和你实时聊天的语音智能体。
+用你自己的声音和你实时聊天的语音智能体。
 
 ## 功能
 
 - 💬 **流式对话**：智谱 GLM-4.7（Coding Plan 的 Anthropic 兼容端点），人设"遇己"——你的数字声音分身
-- 🔊 **语音回复（核心）**：本地 **CosyVoice2-0.5B GPU 零样本声音克隆**，用你视频里的声音说话，完全免费、离线可用
+- 🔊 **语音回复（核心）**：本地 **CosyVoice2-0.5B GPU 零样本声音克隆**，用你自己的声音样本说话，完全免费、离线可用
 - 🎙️ **语音输入**：浏览器在线识别优先；不可用时自动走本地 Whisper（GPU，识别 0.4 秒）
 - ⚙️ 设置面板：试听克隆效果 / 听原始样本 / 换克隆样本 / 云端克隆（智谱，可选）
 
@@ -47,17 +47,20 @@ copy .env.example .env
 
 :: 5) 下载 CosyVoice2 权重（约 5GB，只需一次）到 engine\models\CosyVoice2-0.5B
 .venv\Scripts\python.exe engine\download_model.py
+
+:: 6) 放入你自己的声音样本：voice\sample.wav（10~15 秒干净人声，见 voice\README.md）
 ```
 
-然后双击 `start.bat`（目录下有 `.venv` 时会自动使用它）。Whisper base 模型会在第一次用到本地语音识别时自动下载。
+然后双击 `start.bat`（目录下有 `.venv` 时会自动使用它）。Whisper base 模型会在第一次用到本地语音识别时自动下载。没有 `voice\sample.wav` 时对话照常可用，但本地克隆引擎无法加载，语音回复会退回浏览器系统声音。
 
 > 第 2、3 步的顺序不能反：先执行第 3 步的话，pip 会装上 CPU 版 torch，之后第 2 步会因为“版本已满足”被跳过。已经装反时，在第 2 步的命令末尾加上 `--force-reinstall` 重新执行。
 
 ## 声音克隆说明
 
-- **本地克隆（已配置，零费用）**：从视频《下载GitHub技能处理文档》143.4–155.3 秒提取约 12 秒干净人声，截取中段 9.5 秒做 CosyVoice2 零样本克隆提示音频（`voice/clone_prompt.wav` + `voice/prompt_text.txt`，由本地 Whisper 自动转写）
+- **本地克隆（零费用）**：把你自己的声音样本保存为 `voice/sample.wav`（10~15 秒干净人声）。本地引擎首次启动时会自动截取中段 9.5 秒生成克隆提示音频，并用本地 Whisper 转写成提示文本（`voice/clone_prompt.wav` + `voice/prompt_text.txt`）。声音样本属于个人数据，已被 `.gitignore` 忽略，不会提交
 - 每句回复实时克隆合成：预热后约 10 秒生成 4~8 秒语音（RTX 4050 实测）
-- 想换声音：设置 →「换一段样本」上传新音频（会重新自动转写并克隆）
+- 想换声音（本地）：替换 `voice/sample.wav`，删除 `voice/clone_prompt.wav` 和 `voice/prompt_text.txt`，重启本地引擎后自动重新生成
+- 想换声音（云端）：设置 →「换一段样本」上传新音频（会重新自动转写并克隆）
 
 ## 关于智谱 API（实测结论）
 
@@ -97,11 +100,8 @@ voice-agent/
 │   ├── CosyVoice/           # 开源引擎（含 Matcha-TTS）
 │   ├── models/CosyVoice2-0.5B/
 │   └── download_model.py    # 模型下载脚本
-├── voice/
-│   ├── sample.wav           # 视频提取的完整样本（11.9s，标准化）
-│   ├── clone_prompt.wav     # 克隆提示音频（9.5s @16k）
-│   ├── prompt_text.txt      # 提示音频的 Whisper 转写
-│   └── local_tts_test.wav   # 克隆效果试听
+├── voice/                   # 自备声音样本（个人数据，不入库，见 voice/README.md）
+│   └── sample.wav           # 你的干净人声，10~15 秒；引擎据此自动生成克隆提示音频
 ├── tools/                   # 排查与测试脚本
 └── audio_cache/
 ```
