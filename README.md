@@ -23,8 +23,9 @@
 |---|---|---|
 | 主应用（对话+前端） | 8320 | `python -m uvicorn backend.app:app` |
 | 本地克隆引擎 | 8321 | `python -X utf8 engine\local_tts_server.py`，首次加载约 30 秒 |
+| 语音 API（给其他程序调用） | 8330 | 双击 `start_api.bat`，见下文「语音 API」 |
 
-浏览器自动打开 http://127.0.0.1:8320 （语音功能请用 Edge / Chrome）。
+浏览器自动打开 http://127.0.0.1:8320 （语音功能请用 Edge / Chrome）。只想让别的程序调用你的声音、不需要聊天网页时，运行 `start_api.bat` 即可。
 
 ## 从零安装（新机器 / 新环境）
 
@@ -62,6 +63,37 @@ copy .env.example .env
 - 想换声音（本地）：替换 `voice/sample.wav`，删除 `voice/clone_prompt.wav` 和 `voice/prompt_text.txt`，重启本地引擎后自动重新生成
 - 想换声音（云端）：设置 →「换一段样本」上传新音频（会重新自动转写并克隆）
 
+## 语音 API（给其他程序 / Agent 调用）
+
+把本地克隆引擎包成 HTTP 接口，让局域网里其他设备上的程序也能用你的声音说话。双击 `start_api.bat`，或：
+
+```bat
+python backend\voice_api.py
+```
+
+监听 `0.0.0.0:8330`，启动时会列出本机可用的地址。首次启动会在 `.env` 里自动生成访问令牌 `VOICE_API_TOKEN`；除 `/v1/health` 外，请求都要带请求头 `Authorization: Bearer <VOICE_API_TOKEN>`。
+
+| 接口 | 说明 |
+|---|---|
+| `GET /v1/health` | 服务与引擎状态，不需要令牌；`auth` 字段为 `ok` / `invalid` / `none`，可用来校验令牌 |
+| `POST /v1/tts` | `{"text": "要说的话", "speed": 1.0, "sample_rate": 24000, "wait": true}` → 返回 WAV（单声道 16 位，`sample_rate` 可指定 8000～48000） |
+| `GET /v1/audio/{key}` | 按响应头 `X-Audio-Key` 重新下载一段已合成的音频 |
+| `POST /v1/cache/warm` | `{"texts": ["第一句", "第二句"]}` 预先合成常用台词 |
+
+- **缓存**：按「文字 + 语速」缓存在 `audio_cache/voice_api/`，重复的句子直接返回（响应头 `X-Cache: HIT`，新合成为 `MISS`）。
+- **引擎没在运行时会自动拉起**，首次加载模型要 1～4 分钟。`wait=true` 等到就绪再合成，一次调用就够；`wait=false` 立刻返回 `503 ENGINE_LOADING` 和重试间隔。
+- **单次最多 200 字**，超出返回 413，请自行分段。
+- 聊天网页和语音 API 共用同一个引擎进程，不会各起一个把显存占满。服务运行期间阻止电脑空闲睡眠（合盖仍会睡）。
+- 请求日志（来源 IP、耗时、是否命中缓存）在 `audio_cache/voice_api.log`。
+
+```bat
+curl -H "Authorization: Bearer <VOICE_API_TOKEN>" -H "Content-Type: application/json" -d "{\"text\":\"你好呀\",\"wait\":true}" -o hello.wav http://127.0.0.1:8330/v1/tts
+```
+
+现成的客户端在 [`skills/duck-voice`](skills/duck-voice/)：让 XGO-Duck 机器人用这个声音说话，只用 Python 标准库，复制到另一台电脑的 `%USERPROFILE%\.agents\skills\` 下即可使用。
+
+> **安全**：令牌等于「用你的声音说话」的权限。只在可信的局域网里用；不要把 8330 端口转发或映射到公网，不要把令牌提交到仓库或贴到聊天记录里。想作废令牌：改掉 `.env` 里的 `VOICE_API_TOKEN`，重启服务，并把新值填到调用方。
+
 ## 关于智谱 API（实测结论）
 
 当前 `.env` 配置的是 Coding Plan 团队 Key，实测各接口：
@@ -88,12 +120,15 @@ copy .env.example .env
 
 ```
 voice-agent/
-├── .env                     # API Key / 模型 / 音色 ID
+├── .env                     # API Key / 模型 / 音色 ID / 语音 API 令牌
 ├── .env.example             # 配置模板（复制为 .env 后填写）
 ├── start.bat                # 一键启动（引擎+主应用+浏览器）
+├── start_api.bat            # 只启动语音 API（8330）
 ├── backend/
 │   ├── api.py               # 配置加载与持久化
 │   ├── app.py               # FastAPI：对话SSE / TTS三级降级 / ASR / 云端克隆
+│   ├── engine_manager.py    # 本地引擎的状态检查与启动（主应用和语音 API 共用，带跨进程锁）
+│   ├── voice_api.py         # 语音 API（8330：/v1/health /v1/tts /v1/audio /v1/cache/warm）
 │   └── static/              # 前端聊天界面
 ├── engine/
 │   ├── local_tts_server.py  # 本地克隆引擎（8321：/tts /asr /health）
@@ -103,6 +138,7 @@ voice-agent/
 ├── voice/                   # 自备声音样本（个人数据，不入库，见 voice/README.md）
 │   └── sample.wav           # 你的干净人声，10~15 秒；引擎据此自动生成克隆提示音频
 ├── tools/                   # 排查与测试脚本
+├── skills/duck-voice/       # 给其他电脑上的 Agent 用的技能：调用语音 API 让 XGO-Duck 说话
 └── audio_cache/
 ```
 
@@ -114,4 +150,4 @@ voice-agent/
 
 ## 安全提示
 
-`.env` 里存有你的 API Key，请勿分享该项目文件夹或上传到公开仓库。
+`.env` 里存有你的 API Key 和语音 API 的令牌，`voice/` 里是你的声音样本，都已被 `.gitignore` 忽略。请勿分享 `.env` 和 `voice/`，也不要把它们上传到公开仓库。

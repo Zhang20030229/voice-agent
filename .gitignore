@@ -1,5 +1,7 @@
 .env
 .venv/
+# duck-voice 技能里填了真实令牌的配置（只有模板 voice_api_config.example.json 入库）
+skills/duck-voice/scripts/voice_api_config.json
 __pycache__/
 audio_cache/
 # 声音样本属于个人数据，不入库（目录说明 voice/README.md 除外）
@@ -7,5 +9,7 @@ voice/*
 !voice/README.md
 uvicorn*.log
 engine/engine.log
+# 引擎启动期间临时存在的跨进程锁（backend/engine_manager.py），用完自动删除
+engine/.engine.lock
 engine/models/
 e2e_chat_result.txt

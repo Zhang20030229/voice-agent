@@ -1,7 +1,4 @@
 import json
-import os
-import subprocess
-import sys
 import threading
 import time
 import uuid
@@ -15,44 +12,19 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 try:
-    from . import api
+    from . import api, engine_manager
 except ImportError:
     import api
+    import engine_manager
 
-LOCAL_TTS = "http://127.0.0.1:8321"
+LOCAL_TTS = engine_manager.LOCAL_TTS
 
 app = FastAPI(title="遇己 · 声音分身")
 
-ENGINE_PROC = None
-
 
 def _ensure_local_engine():
-    """主应用启动时自动拉起本地克隆引擎（若未运行）。"""
-    global ENGINE_PROC
-    try:
-        r = requests.get(f"{LOCAL_TTS}/health", timeout=2)
-        if r.status_code == 200:
-            return
-    except requests.RequestException:
-        pass
-    script = api.ROOT / "engine" / "local_tts_server.py"
-    if not script.exists():
-        return
-    try:
-        flags = 0
-        if os.name == "nt":
-            flags = subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.DETACHED_PROCESS
-        logf = open(api.ROOT / "engine" / "engine.log", "ab")
-        ENGINE_PROC = subprocess.Popen(
-            [sys.executable, "-X", "utf8", str(script)],
-            cwd=str(api.ROOT),
-            stdout=logf,
-            stderr=subprocess.STDOUT,
-            creationflags=flags,
-        )
-        print(f"[app] 已自动启动本地克隆引擎 pid={ENGINE_PROC.pid}")
-    except Exception as e:
-        print(f"[app] 启动本地引擎失败: {e}")
+    """主应用启动时自动拉起本地克隆引擎（若未运行）。启动逻辑在 engine_manager 里，与语音 API 共用。"""
+    engine_manager.ensure_running()
 
 
 @app.on_event("startup")

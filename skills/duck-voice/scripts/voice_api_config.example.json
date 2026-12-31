@@ -1,0 +1,4 @@
+{
+  "url": "http://<笔记本的电脑名或IP>:8330",
+  "token": "<笔记本上 .env 里 VOICE_API_TOKEN 的值>"
+}

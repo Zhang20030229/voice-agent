@@ -1,14 +1,13 @@
 @echo off
 chcp 65001 >nul
 cd /d %~dp0
-title 遇己 · 声音分身
+title Yuji Voice
 echo ============================================
-echo   遇己 · 用你的声音陪你聊天
-echo   服务地址: http://127.0.0.1:8320
-echo   本地克隆引擎会自动启动（首次加载约 30-60 秒）
+echo   Yuji - chat with your own voice
+echo   URL  http://127.0.0.1:8320
+echo   The local voice-clone engine starts by itself (first load ~30-60 s)
 echo ============================================
 start "" http://127.0.0.1:8320
-rem 有 .venv 就用它（见 README「从零安装」），否则用 PATH 里的 python
 set "PY=python"
 if exist ".venv\Scripts\python.exe" set "PY=.venv\Scripts\python.exe"
 "%PY%" -m uvicorn backend.app:app --host 127.0.0.1 --port 8320

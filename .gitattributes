@@ -1,0 +1,2 @@
+# Windows 批处理必须用 CRLF 换行：cmd 解析纯 LF 的 .bat 会吞掉行首字符，chcp、cd 这些行都会失效
+*.bat text eol=crlf
